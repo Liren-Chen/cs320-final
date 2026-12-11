@@ -1,0 +1,4 @@
+---
+domain_name: "10.2.37.139"
+ssl_dir: "/etc/ssl/nginx"
+cert_days: 3650

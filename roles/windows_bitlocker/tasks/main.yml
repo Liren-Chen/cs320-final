@@ -1,0 +1,32 @@
+---
+
+- name: Check BitLocker volume status
+  ansible.windows.win_powershell:
+    script: |
+      $vol = Get-BitLockerVolume -MountPoint "C:"
+      $Ansible.Changed = ($vol.ProtectionStatus -ne 'On')
+      $vol | Select-Object MountPoint, VolumeStatus, ProtectionStatus, EncryptionMethod
+  register: bitlocker_status
+
+- name: Enable BitLocker with TPM and recovery password
+  ansible.windows.win_powershell:
+    script: |
+      $tpm = Get-Tpm
+      if (-not $tpm.TpmReady) {
+        throw "TPM is not ready on this host."
+      }
+
+      Add-BitLockerKeyProtector -MountPoint "C:" -RecoveryPasswordProtector | Out-Null
+      Enable-BitLocker -MountPoint "C:" -EncryptionMethod XtsAes256 -TpmProtector -UsedSpaceOnly
+  when: bitlocker_status.output[0].ProtectionStatus != 'On'
+
+- name: Get BitLocker recovery password
+  ansible.windows.win_powershell:
+    script: |
+      $vol = Get-BitLockerVolume -MountPoint "C:"
+      $vol.KeyProtector | Where-Object { $_.KeyProtectorType -eq 'RecoveryPassword' } | Select-Object KeyProtectorId, RecoveryPassword
+  register: recovery_info
+
+- name: Display recovery key
+  ansible.builtin.debug:
+    var: recovery_info.output

@@ -1,0 +1,26 @@
+---
+
+- name: Firewall rule to allow RDP on TCP port 3389
+  community.windows.win_firewall_rule:
+    name: Remote Desktop TCP
+    localport: 3389
+    action: allow
+    direction: in
+    protocol: tcp
+    state: present
+    enabled: true
+
+
+- name: Check current real-time monitoring status
+  ansible.windows.win_powershell:
+    script: |
+      (Get-MpComputerStatus).RealTimeProtectionEnabled
+  register: rtp_status
+
+- name: Enable real-time monitoring
+  ansible.windows.win_powershell:
+    script: |
+      Set-MpPreference -DisableRealtimeMonitoring $false
+  when: not (rtp_status.output[0] | bool)
+
+

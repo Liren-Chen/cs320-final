@@ -1,0 +1,32 @@
+---
+
+- name: Get Processor Resources
+  ansible.builtin.debug:
+    var: ansible_facts['processor']
+
+- name: Get Free RAM
+  ansible.builtin.set_fact:
+    free_memory: "{{ ansible_facts['memfree_mb'] | int }}"
+
+- name: Get Total RAM
+  ansible.builtin.set_fact:
+    total_memory: "{{ ansible_facts['memtotal_mb'] | int }}"
+
+- name: Output RAM
+  ansible.builtin.debug:
+    msg: "{{ total_memory  - free_memory }}"
+
+- name: Check current real-time monitoring status
+  ansible.windows.win_powershell:
+    script: |
+      Get-Volume -DriveLetter C | Select-Object `
+      DriveLetter,
+      @{Name="Total(GB)"; Expression={[math]::Round($_.Size / 1GB, 2)}},
+      @{Name="Used(GB)"; Expression={[math]::Round(($_.Size - $_.SizeRemaining) / 1GB, 2)}},
+      @{Name="Remaining(GB)"; Expression={[math]::Round($_.SizeRemaining / 1GB, 2)}}
+  register: disk_info
+
+- name: Print C drive stats to console
+  ansible.builtin.debug:
+    var: disk_info.output
+# Use ansible facts to gather CPU, RAM, and Disk Utilization

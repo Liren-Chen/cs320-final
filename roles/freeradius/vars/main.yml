@@ -1,0 +1,7 @@
+---
+ 
+radius_client_name: "local-network"
+radius_client_ip: "10.2.37.0/24"
+radius_shared_secret: "bmcccs320"
+test_username: "testuser"
+test_password: "TestPassword123"

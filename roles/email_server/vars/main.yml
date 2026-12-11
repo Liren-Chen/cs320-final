@@ -1,0 +1,6 @@
+---
+
+postfix_user: "lchen_mail"
+postfix_user_password: "{{ 'bmcccs320!' | password_hash('sha512') }}"
+postfix_myhostname: "lc-cs320-al10"
+postfix_inet_interfaces: "loopback-only"

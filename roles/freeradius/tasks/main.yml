@@ -1,0 +1,64 @@
+---
+
+- name: Install FreeRADIUS and certificate generation tools
+  ansible.builtin.dnf:
+    name:
+      - freeradius
+      - freeradius-utils
+      - openssl
+      - make
+    state: present
+
+- name: Generate default FreeRADIUS SSL/TLS certificates
+  ansible.builtin.command: /etc/raddb/certs/bootstrap
+  args:
+    creates: /etc/raddb/certs/server.pem
+
+- name: Configure RADIUS client
+  ansible.builtin.blockinfile:
+    path: /etc/raddb/clients.conf
+    marker: "# {mark} ANSIBLE MANAGED CLIENT"
+    block: |
+      client {{ radius_client_name }} {
+          ipaddr = {{ radius_client_ip }}
+          secret = {{ radius_shared_secret }}
+      }
+  notify: Restart radiusd
+
+- name: Add local test user
+  ansible.builtin.blockinfile:
+    path: /etc/raddb/users
+    marker: "# {mark} ANSIBLE MANAGED USER"
+    block: |
+      {{ test_username }} Cleartext-Password := "{{ test_password }}"
+  notify: Restart radiusd
+
+- name: Validate FreeRADIUS configuration syntax
+  ansible.builtin.command: radiusd -XC
+  changed_when: false
+
+- name: Open RADIUS ports in firewalld
+  ansible.posix.firewalld:
+    service: radius
+    permanent: true
+    state: enabled
+    immediate: true
+
+- name: Enable and start radiusd service
+  ansible.builtin.service:
+    name: radiusd
+    state: started
+    enabled: true
+
+- name: Flush handlers to ensure radiusd is running with new config
+  ansible.builtin.meta: flush_handlers
+
+- name: Test RADIUS authentication with local user
+  ansible.builtin.command: >
+    radtest {{ test_username }} {{ test_password }} localhost 0 testing123
+  register: radtest_result
+  changed_when: false
+
+- name: Display authentication test output
+  ansible.builtin.debug:
+    var: radtest_result.stdout_lines

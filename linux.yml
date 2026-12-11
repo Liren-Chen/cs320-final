@@ -1,0 +1,8 @@
+---
+- hosts: linux_hosts
+  become: true
+  roles: # all roles need to add in here before run it in the terminal 
+    - email_server
+    - freeradius
+    - linux_firewall
+    - nginx

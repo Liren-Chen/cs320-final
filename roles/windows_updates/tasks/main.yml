@@ -1,0 +1,8 @@
+---
+- name: Run Windows Updates
+  ansible.windows.win_updates:
+    category_names: "*"
+    reboot: true
+
+
+# This one is done

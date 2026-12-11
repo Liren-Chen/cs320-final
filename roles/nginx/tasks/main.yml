@@ -1,0 +1,84 @@
+---
+
+- name: Install Nginx and dependencies
+  ansible.builtin.dnf:
+    name: 
+      - nginx
+      - python3-cryptography
+    state: latest
+
+- name: Ensure SSL directory exists
+  ansible.builtin.file:
+    path: "{{ ssl_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Generate an OpenSSL private key
+  community.crypto.openssl_privatekey:
+    path: "{{ ssl_dir }}/{{ domain_name }}.key"
+    size: 2048
+    mode: "0600"
+
+- name: Generate an OpenSSL Certificate Signing Request (CSR)
+  community.crypto.openssl_csr:
+    path: "{{ ssl_dir }}/{{ domain_name }}.csr"
+    privatekey_path: "{{ ssl_dir }}/{{ domain_name }}.key"
+    common_name: "{{ domain_name }}"
+    subject_alt_name:
+      - "DNS:{{ domain_name }}"
+      - "IP:{{ ansible_default_ipv4.address }}"
+
+- name: Generate a self-signed OpenSSL certificate
+  community.crypto.x509_certificate:
+    path: "{{ ssl_dir }}/{{ domain_name }}.crt"
+    privatekey_path: "{{ ssl_dir }}/{{ domain_name }}.key"
+    csr_path: "{{ ssl_dir }}/{{ domain_name }}.csr"
+    provider: selfsigned
+    selfsigned_not_after: "+{{ cert_days }}d"
+    mode: "0644"
+
+- name: Configure Nginx server block for HTTPS
+  ansible.builtin.copy:
+    dest: "/etc/nginx/conf.d/{{ domain_name }}.conf"
+    mode: "0644"
+    content: |
+      server {
+          listen 80;
+          server_name {{ domain_name }};
+          return 301 https://$host$request_uri;
+      }
+
+      server {
+          listen 443 ssl;
+          server_name {{ domain_name }};
+
+          ssl_certificate {{ ssl_dir }}/{{ domain_name }}.crt;
+          ssl_certificate_key {{ ssl_dir }}/{{ domain_name }}.key;
+          ssl_protocols TLSv1.2 TLSv1.3;
+
+          root /usr/share/nginx/html;
+          index index.html;
+      }
+
+- name: Enable and Restart Nginx
+  ansible.builtin.service:
+    name: nginx
+    state: restarted
+    enabled: true
+
+- name: Replace default Nginx page with a basic test page
+  ansible.builtin.copy:
+    dest: /usr/share/nginx/html/index.html
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      <!DOCTYPE html>
+      <html lang="en">
+      <body>
+          <h1>HTTPS is working on {{ ansible_hostname }}!</h1>
+          <p>Served via Nginx on AlmaLinux ({{ ansible_default_ipv4.address }}).</p>
+      </body>
+      </html>

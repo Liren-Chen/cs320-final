@@ -1,0 +1,5 @@
+---
+- name: Restart radiusd
+  ansible.builtin.service:
+    name: radiusd
+    state: restarted

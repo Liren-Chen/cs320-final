@@ -1,0 +1,52 @@
+---
+- name: Create temporary directory
+  ansible.windows.win_file:
+    path: C:\temp
+    state: directory
+    
+- name: Install Application Firefox
+  ansible.windows.win_package:
+    path: https://download.mozilla.org/?product=firefox-msi-latest-ssl&os=win64&lang=en-US&attribution_code=c291cmNlPXd3dy5nb29nbGUuY29tJm1lZGl1bT1yZWZlcnJhbCZjYW1wYWlnbj0obm90IHNldCkmY29udGVudD0obm90IHNldCkmZXhwZXJpbWVudD0obm90IHNldCkmdmFyaWF0aW9uPShub3Qgc2V0KSZ1YT1lZGdlJmNsaWVudF9pZF9nYTQ9KG5vdCBzZXQpJnNlc3Npb25faWQ9NzM4MjkxMzI4MSZkbHNvdXJjZT1meGRvdGNvbQ..&attribution_sig=7b84cc7de6a1c06823d4e65496b894a8edc140fc232ad2e894d3435f70267098
+    state: present
+
+- name: Install Application Chrome
+  ansible.windows.win_package:
+    path: https://dl.google.com/tag/s/appguid%3D%7B8A69D345-D564-463C-AFF1-A69D9E530F96%7D%26iid%3D%7B1049D401-949E-4B97-BB6A-5E1A006E90FD%7D%26browser%3D5%26usagestats%3D0%26appname%3DGoogle%2520Chrome%26needsadmin%3Dtrue%26ap%3Dx64-stable-statsdef_0%26brand%3DGCEA/dl/chrome/install/googlechromestandaloneenterprise64.msi
+    state: present
+
+- name: Install Application VLC
+  ansible.windows.win_package:
+    path: https://get.videolan.org/vlc/3.0.24/win32/vlc-3.0.24-win32.msi
+    state: present
+
+- name: Download Office Deployment Tool
+  ansible.windows.win_get_url:
+    url: https://download.microsoft.com/download/6c1eeb25-cf8b-41d9-8d0d-cc1dbc032140/officedeploymenttool_20527-20150.exe
+    dest: C:\temp\odt_setup.exe
+
+- name: Extract Office Deployment Tool silently
+  ansible.windows.win_command:
+    cmd: "C:\\temp\\odt_setup.exe /extract:C:\\temp /quiet"
+    creates: "C:\\temp\\setup.exe"
+
+- name: Create silent configuration.xml
+  ansible.windows.win_copy:
+    dest: "C:\\temp\\configuration.xml"
+    content: |
+      <Configuration>
+        <Add OfficeClientEdition="64" Channel="Current">
+          <Product ID="O365ProPlusRetail">
+            <Language ID="en-us" />
+          </Product>
+        </Add>
+        <Display Level="None" AcceptEULA="TRUE" />
+      </Configuration>
+
+- name: Download and install Microsoft 365 Apps silently
+  ansible.windows.win_package:
+    path: "C:\\temp\\setup.exe"
+    arguments: "/configure C:\\temp\\configuration.xml"
+    state: present
+  become: yes
+  become_method: runas
+  become_user: SYSTEM

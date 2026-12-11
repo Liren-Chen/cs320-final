@@ -1,0 +1,20 @@
+---
+
+- name: Allow HTTP traffic through firewall
+  ansible.posix.firewalld:
+    service: http
+    state: enabled
+    permanent: true
+    immediate: true
+    offline: true
+
+- name: Allow HTTPS traffic through firewall
+  ansible.posix.firewalld:
+    service: https
+    state: enabled
+    permanent: true
+    immediate: true
+    offline: true
+
+
+    

@@ -1,0 +1,14 @@
+[windows_hosts]
+10.2.37.128
+
+[linux_hosts]
+10.2.37.139 ansible_user=lchen
+
+
+[windows_hosts:vars]
+ansible_port=5986
+ansible_connection=winrm
+ansible_winrm_transport=basic
+ansible_user="ansible_windows"
+ansible_password="cs320isfun2026!"
+ansible_winrm_server_cert_validation=ignore

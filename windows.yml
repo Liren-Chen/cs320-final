@@ -1,0 +1,8 @@
+---
+- hosts: windows_hosts
+  roles: # all roles need to add in here before run it in the terminal 
+    - windows_bitlocker
+    - windows_monitoring
+    - windows_security
+    - windows_software
+    - windows_updates

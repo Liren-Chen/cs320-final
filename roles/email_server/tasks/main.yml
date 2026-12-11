@@ -1,0 +1,59 @@
+---
+- name: Install Postfix and mail client utilities
+  ansible.builtin.dnf:
+    name:
+      - postfix
+      - cyrus-sasl-plain
+      - s-nail
+    state: present
+
+- name: Create local user for Postfix mail
+  ansible.builtin.user:
+    name: "{{ postfix_user }}"
+    password: "{{ postfix_user_password }}"
+    shell: /bin/bash
+    create_home: true
+    state: present
+
+- name: Configure Postfix main.cf
+  ansible.builtin.lineinfile:
+    path: /etc/postfix/main.cf
+    regexp: "^{{ item.key }}\\s*="
+    line: "{{ item.key }} = {{ item.value }}"
+  loop:
+    - { key: "myhostname", value: "{{ postfix_myhostname }}" }
+    - { key: "inet_interfaces", value: "{{ postfix_inet_interfaces }}" }
+    - { key: "mydestination", value: "$myhostname, localhost.$mydomain, localhost" }
+  notify: Restart Postfix
+
+- name: Ensure Postfix is started and enabled
+  ansible.builtin.systemd:
+    name: postfix
+    state: started
+    enabled: true
+
+- name: Flush handlers so Postfix restarts before testing
+  ansible.builtin.meta: flush_handlers
+
+- name: Send a local test email to the new user
+  community.general.mail:
+    host: localhost
+    port: 25
+    from: "root@localhost"
+    to: "{{ postfix_user }}@localhost"
+    subject: "Ansible Postfix Test"
+    body: "Postfix is up and running on {{ inventory_hostname }}."
+  register: mail_test
+
+- name: Wait briefly for local mail delivery
+  ansible.builtin.pause:
+    seconds: 2
+
+- name: Verify the email arrived in the user's spool file
+  ansible.builtin.slurp:
+    src: "/var/spool/mail/{{ postfix_user }}"
+  register: spool_content
+
+- name: Display delivered email snippet
+  ansible.builtin.debug:
+    msg: "{{ spool_content.content | b64decode }}"
